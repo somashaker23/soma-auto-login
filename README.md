@@ -11,8 +11,18 @@ An Android app that signs you in to a **Sophos / Cyberoam captive portal** autom
 ![Android](https://img.shields.io/badge/Android-12%E2%80%9316-3DDC84?logo=android&logoColor=white)
 ![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
 ![No Gradle](https://img.shields.io/badge/build-no%20Gradle-1E6FD9)
-![APK size](https://img.shields.io/badge/APK-28%20KB-success)
+![APK size](https://img.shields.io/badge/APK-25%20KB-success)
 ![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
+
+<br/>
+
+[![Download APK](https://img.shields.io/github/v/release/somashaker23/soma-auto-login?label=Download%20APK&logo=android&logoColor=white&color=3DDC84&style=for-the-badge)](https://github.com/somashaker23/soma-auto-login/releases/latest)
+
+<br/>
+
+| ⚡ | 🔁 | 🔋 | 🔒 | 🪶 | 🧩 |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| **Zero taps** | **Auto re-login** | **Battery friendly** | **Encrypted password** | **25 KB** | **Open source** |
 
 </div>
 
