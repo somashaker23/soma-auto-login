@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive icon background: full-bleed 108dp, gets masked by the launcher's shape. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#1E6FD9" android:pathData="M0,0h108v108h-108z" />
+    <!-- soft highlight in the top-left for a bit of depth -->
+    <path android:fillColor="#2A7FEA" android:pathData="M0,0h108L0,108z" />
+</vector>

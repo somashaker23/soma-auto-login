@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed icon (Android 13+): single color, only alpha is used, so the badge is an outline. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round"
+        android:pathData="M30.2,46.2A28,28 0 0,1 69.8,46.2" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round"
+        android:pathData="M37.3,53.3A18,18 0 0,1 62.7,53.3" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M45,66a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3.5"
+        android:pathData="M60.75,70a11.25,11.25 0 1,0 22.5,0a11.25,11.25 0 1,0 -22.5,0z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
+        android:strokeLineJoin="round" android:pathData="M66,70.5L70.5,75L78.5,66.5" />
+</vector>

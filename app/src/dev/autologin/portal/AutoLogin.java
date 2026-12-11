@@ -178,7 +178,7 @@ final class AutoLogin {
         PendingIntent open = PendingIntent.getActivity(ctx, 0,
                 new Intent(ctx, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification notif = new Notification.Builder(ctx, CHANNEL)
-                .setSmallIcon(android.R.drawable.stat_sys_upload_done)
+                .setSmallIcon(R.drawable.ic_stat_signed_in)
                 .setContentTitle(r.ok ? "Office Wi-Fi: signed in ✓" : "Office Wi-Fi: sign-in failed")
                 .setContentText(r.message)
                 .setContentIntent(open)
