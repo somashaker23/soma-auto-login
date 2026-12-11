@@ -192,3 +192,11 @@ Tap **Save**, then **Sign in now** to test. Done. 🎉
 
 - Only username/password login is supported (no SSO or `CHALLENGE` step).
 - The app does nothing on any other network.
+
+---
+
+<div align="center">
+
+Made with ❤️ at **IIIT Dharwad**
+
+</div>
