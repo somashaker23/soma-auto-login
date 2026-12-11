@@ -1,56 +1,145 @@
+<div align="center">
+
+<img src="docs/icon.svg" width="112" alt="app icon" />
+
 # soma-auto-login
 
-A tiny Android app that signs you in to a **Sophos / Cyberoam captive portal** automatically
-when your phone joins a specific Wi-Fi network — no login page, no taps.
+**Join the Wi-Fi. You're online. No login page, no taps.**
 
-I got tired of typing my password into the "Sign in to Wi-Fi network" screen every morning.
-Android's built-in captive portal screen is a bare WebView, so password managers can't autofill
-it (Google's newer Custom Tabs flow fixes that, but only if the network supports the
-[Captive Portal API, RFC 8908](https://source.android.com/docs/core/connect/android-custom-tabs-captive-portal),
-and mine doesn't). So this app just sends the same request the portal's own page sends.
+An Android app that signs you in to a **Sophos / Cyberoam captive portal** automatically.
 
-## How it works
+![Android](https://img.shields.io/badge/Android-12%E2%80%9316-3DDC84?logo=android&logoColor=white)
+![Java](https://img.shields.io/badge/Java-17-ED8B00?logo=openjdk&logoColor=white)
+![No Gradle](https://img.shields.io/badge/build-no%20Gradle-1E6FD9)
+![APK size](https://img.shields.io/badge/APK-28%20KB-success)
+![Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 
-The Sophos portal page (`httpclient.html`) is a form around one request:
+</div>
+
+---
+
+## 😩 The problem
+
+Every morning:
 
 ```
-POST http://<portal>:8090/login.xml
-mode=191&username=<user>&password=<pass>&a=<epoch ms>&producttype=2
+📶 Connect to Wi-Fi  →  🪟 "Sign in to network" pops up  →  ⌨️ type username  →  ⌨️ type password  →  👆 Sign in
 ```
 
-The reply is XML: `<status>LIVE</status>` means signed in, `LOGIN` means rejected.
+And **autofill doesn't work** there. Android's sign-in screen is a bare WebView with no access
+to your saved passwords. Google's newer Custom Tabs flow fixes that, but only if the network
+supports the [Captive Portal API (RFC 8908)](https://source.android.com/docs/core/connect/android-custom-tabs-captive-portal),
+and most Sophos setups don't.
 
-The app:
+## ✨ The fix
 
-1. Registers a `ConnectivityManager` network callback with a `PendingIntent`, so Android wakes
-   it on Wi-Fi changes even when the app isn't running.
-2. Checks the Wi-Fi name (SSID) matches the one you configured. If the SSID is hidden
-   (location off), it can fall back to the network's DHCP search domain.
-3. Sends the login request **bound to the Wi-Fi network** (`Network.openConnection`) — while the
-   portal blocks the connection, Android routes normal traffic over mobile data.
-4. Calls `reportNetworkConnectivity()` so Android re-validates and closes its sign-in screen.
-5. Every ~15 minutes a `JobService` sends the portal's keep-alive (`GET /live?mode=192…`) and
-   signs in again if the session was dropped.
+```
+📶 Connect to Wi-Fi  →  ✅ "Signed in ✓"
+```
 
-The password is encrypted with an AES-GCM key kept in the Android Keystore, and it's only ever
-sent to the portal address you configure.
+| | Before | With this app |
+|---|:---:|:---:|
+| Taps per day | 5+ | **0** |
+| Typing your password | every day | **once** |
+| Sign-in screen | pops up | **closes by itself** |
+| Session dropped mid-day | sign in again by hand | **re-login in the background** |
 
-## Build
+---
 
-No Gradle — just the SDK build tools (`aapt2`, `javac`, `d8`, `zipalign`, `apksigner`).
+## ⚙️ How it works
 
-Requirements: JDK 17, Android SDK with `build-tools;37.0.0` and `platforms;android-36`.
+```mermaid
+sequenceDiagram
+    autonumber
+    participant W as 📶 Wi-Fi
+    participant A as 🤖 Android
+    participant App as 📱 soma-auto-login
+    participant P as 🔥 Sophos portal
+
+    W->>A: Connected (portal blocks traffic)
+    A->>App: Wake up! (network callback)
+    App->>App: Is this the configured SSID?
+    App->>P: POST /login.xml  (mode=191, user, pass)
+    P-->>App: status = LIVE
+    App->>A: reportNetworkConnectivity()
+    A-->>W: ✅ Validated: sign-in screen closes
+    loop every ~15 min
+        App->>P: GET /live?mode=192
+        P-->>App: ack, or nack → sign in again
+    end
+```
+
+### What happens when Wi-Fi changes
+
+```mermaid
+flowchart TD
+    E([📶 Wi-Fi event]) --> S{Wi-Fi name matches?}
+    S -- no --> X([🙈 ignore network])
+    S -- "can't read name" --> D{DHCP domain matches?}
+    D -- no --> X
+    D -- yes --> V
+    S -- yes --> V{Already online?}
+    V -- yes --> OK([😴 nothing to do])
+    V -- no --> L[🔐 POST /login.xml<br/>bound to the Wi-Fi network]
+    L --> R{Portal reply}
+    R -- LIVE --> N1([✅ notify: signed in])
+    R -- LOGIN --> N2([❌ notify: wrong password?])
+    R -- no reply --> N3([⚠️ notify: portal unreachable])
+```
+
+### The portal "API"
+
+The Sophos login page is just a form around one request:
+
+| Action | Request | Reply |
+|---|---|---|
+| 🔐 Sign in | `POST /login.xml`<br/>`mode=191&username=…&password=…&a=<ms>&producttype=2` | `<status>LIVE</status>` ✅<br/>`<status>LOGIN</status>` ❌ |
+| 💓 Keep-alive | `GET /live?mode=192&username=…&a=<ms>&producttype=2` | `<ack>ack</ack>` ✅<br/>`nack` / `login_again` 🔁 |
+| 🚪 Sign out | `POST /logout.xml`<br/>`mode=193&username=…&a=<ms>` | `<status>LOGIN</status>` |
+
+---
+
+## 🧩 What's inside
+
+```
+app/
+├── AndroidManifest.xml
+├── build.sh                    🛠️  aapt2 → javac → d8 → zipalign → apksigner
+├── res/drawable/ic_launcher.xml
+└── src/dev/autologin/portal/
+    ├── PortalClient.java       🔥  talks to the portal (login / keep-alive)
+    ├── AutoLogin.java          🧠  detect Wi-Fi, decide, sign in, notify
+    ├── NetReceiver.java        📡  woken by Android on Wi-Fi changes
+    ├── KeepAliveJob.java       💓  checks every ~15 min, re-login if dropped
+    ├── Prefs.java              🔒  settings + Keystore-encrypted password
+    └── MainActivity.java       📱  the one settings screen
+```
+
+| Piece | Android API | Why |
+|---|---|---|
+| 📡 Wake on Wi-Fi | `registerNetworkCallback(…, PendingIntent)` | works even when the app isn't running |
+| 🛣️ Reach the portal | `Network.openConnection()` | stops Android routing the request over mobile data |
+| ✅ Close sign-in screen | `reportNetworkConnectivity()` | Android checks the network again right away |
+| 💓 Keep-alive | `JobScheduler` (periodic) | uses almost no battery |
+| 🔒 Password | AES-GCM key in **Android Keystore** | encrypted on the device, `allowBackup=false` |
+
+---
+
+## 🚀 Quick start
+
+### 1️⃣ Build
+
+> Needs **JDK 17** and the Android SDK (`build-tools;37.0.0`, `platforms;android-36`). No Gradle.
 
 ```sh
 cd app
-./build.sh          # -> app/build/office-wifi-login.apk
+./build.sh        # → app/build/office-wifi-login.apk
 ```
 
-`JAVA_HOME` defaults to `~/.local/opt/jdk17` and `ANDROID_HOME` to `~/.local/opt/android-sdk`.
-The first build generates a signing key in `app/signing/` (git-ignored). Keep it — updates must
-be signed with the same key.
+<sub>`JAVA_HOME` defaults to `~/.local/opt/jdk17`, `ANDROID_HOME` to `~/.local/opt/android-sdk`.
+The first build creates a signing key in `app/signing/` (git-ignored). **Keep it**: updates must be signed with the same key.</sub>
 
-## Install
+### 2️⃣ Install
 
 ```sh
 adb install -r app/build/office-wifi-login.apk
@@ -63,18 +152,43 @@ done
 adb shell dumpsys deviceidle whitelist +$P
 ```
 
-Background location is needed because Android only tells apps the Wi-Fi name if they have
-location access.
+### 3️⃣ Set up (once)
 
-Then open the app, enter the Wi-Fi name, your username and password, tap **Save**, and
-**Sign in now** to test.
+| Field | Example |
+|---|---|
+| 📶 Wi-Fi name (SSID) | `Office-WiFi` |
+| 👤 Username | your portal username |
+| 🔑 Password | stored encrypted, never shown again |
+| 🌐 Portal address | `http://172.16.16.16:8090` *(Sophos default)* |
 
-On vivo / Xiaomi / Oppo phones also allow the app to **autostart** / run in the background in
-the battery settings, otherwise the system may kill it and it won't be woken on Wi-Fi changes.
+Tap **Save**, then **Sign in now** to test. Done. 🎉
 
-## Notes
+---
 
-- Tested on Android 16 (vivo) against a Sophos firewall portal on port 8090.
-- The portal is plain HTTP, so — just like the portal's own page — the password goes over the
-  local network unencrypted. That's the portal's design, not something the app can change.
-- Only username/password login is supported (no SSO / `CHALLENGE` step).
+## 🔐 Permissions
+
+| Permission | Why it's needed |
+|---|---|
+| 📍 Location (incl. background) | Android only reveals the **Wi-Fi name** to apps with location access |
+| 🔔 Notifications | "Signed in ✓" / "Sign-in failed" |
+| 🌐 Internet, network state | to talk to the portal |
+| 🔁 Boot completed | to re-arm the Wi-Fi listener after a restart |
+
+> [!IMPORTANT]
+> On **vivo / Xiaomi / Oppo / Realme**, also allow the app to **autostart / run in background**
+> in the battery settings. Otherwise the system may kill it and it won't wake up on Wi-Fi changes.
+
+---
+
+## 📝 Notes
+
+> [!NOTE]
+> Tested on **Android 16 (vivo)** with a **Sophos firewall** portal on port `8090`.
+
+> [!WARNING]
+> The portal uses plain **HTTP**, so, just like the portal's own page, the password crosses the
+> local network unencrypted. That's how the portal works; the app can't change it. The app only ever
+> sends it to the portal address you configure, and only on the Wi-Fi you named.
+
+- Only username/password login is supported (no SSO or `CHALLENGE` step).
+- The app does nothing on any other network.
