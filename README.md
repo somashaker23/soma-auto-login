@@ -28,6 +28,31 @@ An Android app that signs you in to a **Sophos / Cyberoam captive portal** autom
 
 ---
 
+## 💡 Why I built this
+
+> **Me:** Hi! Could you whitelist my device so I don't have to log in every day? 🙏
+>
+> **IT:** For whitelisting we need approval from the Competent Authority. 📜
+>
+> **Me:** …who is the Competent Authority?
+>
+> **IT:** The Competent Authority. 🧘
+>
+> **Me:** 🫠
+
+Fair enough. Rules are rules, and somebody has to keep the network safe. 🫡
+So instead of asking for an exception, I taught my phone to type faster than me.
+
+No whitelisting, no loopholes, no Competent Authority was harmed:
+
+- 🔐 **Still uses the portal:** the app signs in with **your own account**, the same way the login page does
+- 📋 **Same accountability:** the firewall sees the same login it would from you tapping **Sign in**
+- 🛑 **Easy to stop:** change your password or disable your account and the app stops working too
+
+It's a shortcut for your own sign-in, not a way around it. IT, if you're reading this: you're doing great. ❤️
+
+---
+
 ## 😩 The problem
 
 Every morning:
