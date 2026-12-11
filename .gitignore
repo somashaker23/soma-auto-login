@@ -1,0 +1,13 @@
+# build output
+app/build/
+
+# signing key and its password - never commit
+app/signing/
+*.keystore
+*.jks
+
+# editor / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
