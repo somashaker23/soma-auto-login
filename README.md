@@ -232,6 +232,6 @@ Tap **Save**, then **Sign in now** to test. Done. 🎉
 
 <div align="center">
 
-Made with ❤️ at **IIIT Dharwad**
+Made with ❤️ at **[IIIT Dharwad](https://iiitdwd.ac.in/)**
 
 </div>
