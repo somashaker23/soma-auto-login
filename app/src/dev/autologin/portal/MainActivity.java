@@ -6,12 +6,18 @@ import android.content.pm.PackageManager;
 import android.graphics.Insets;
 import android.net.ConnectivityManager;
 import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.wifi.ScanResult;
+import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.format.DateUtils;
 import android.view.View;
 import android.view.WindowInsets;
+import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.Button;
+import android.widget.Filter;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -19,9 +25,15 @@ import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 /** One screen: credentials, Wi-Fi name, on/off switch, "Sign in now" and the last result. */
 public class MainActivity extends Activity {
-    private EditText ssid, domain, portal, username, password;
+    private EditText domain, portal, username, password;
+    private AutoCompleteTextView ssid;
     private Switch enabled;
     private TextView status;
 
@@ -49,7 +61,7 @@ public class MainActivity extends Activity {
         username = field(col, "Username", p.username(), InputType.TYPE_CLASS_TEXT);
         password = field(col, p.hasPassword() ? "Password (saved, leave blank to keep)" : "Password", "",
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        ssid = field(col, "Wi-Fi name (SSID)", p.ssid(), InputType.TYPE_CLASS_TEXT);
+        ssid = ssidField(col, p.ssid());
         domain = field(col, "Fallback: network domain (optional, used if Wi-Fi name is hidden)", p.domain(),
                 InputType.TYPE_CLASS_TEXT);
         portal = field(col, "Portal address", p.portal(), InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -151,6 +163,85 @@ public class MainActivity extends Activity {
                     Manifest.permission.ACCESS_FINE_LOCATION,
                     Manifest.permission.ACCESS_COARSE_LOCATION,
                     Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    /** Wi-Fi name: a dropdown of the connected + nearby networks, but still typeable. */
+    private AutoCompleteTextView ssidField(LinearLayout parent, String value) {
+        TextView label = new TextView(this);
+        label.setText("Wi-Fi name (tap to pick)");
+        label.setPadding(0, dp(8), 0, 0);
+        parent.addView(label);
+        AutoCompleteTextView e = new AutoCompleteTextView(this);
+        e.setInputType(InputType.TYPE_CLASS_TEXT);
+        e.setSingleLine(true);
+        e.setText(value);
+        e.setHint("Choose your Wi-Fi");
+        e.setThreshold(0);
+        e.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, android.R.drawable.arrow_down_float, 0);
+        View.OnClickListener open = v -> {
+            e.setAdapter(new AllItemsAdapter(nearbySsids()));
+            e.showDropDown();
+        };
+        e.setOnClickListener(open);
+        e.setOnFocusChangeListener((v, has) -> { if (has) open.onClick(v); });
+        parent.addView(e);
+        return e;
+    }
+
+    /** Connected Wi-Fi first, then nearby networks by signal strength. */
+    @SuppressWarnings("deprecation")
+    private List<String> nearbySsids() {
+        Set<String> names = new LinkedHashSet<>();
+        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        for (Network n : cm.getAllNetworks()) {
+            NetworkCapabilities caps = cm.getNetworkCapabilities(n);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+                String s = AutoLogin.currentSsid(this, caps);
+                if (s != null) names.add(s);
+            }
+        }
+        WifiManager wm = getSystemService(WifiManager.class);
+        try {
+            wm.startScan(); // refresh for next time; Android may throttle this
+            List<ScanResult> results = new ArrayList<>(wm.getScanResults());
+            results.sort((a, b) -> Integer.compare(b.level, a.level));
+            for (ScanResult r : results) {
+                if (r.SSID != null && !r.SSID.isEmpty()) names.add(r.SSID);
+            }
+        } catch (SecurityException ignored) {
+            // no location permission: only the typed value is available
+        }
+        if (names.isEmpty()) names.add(ssid != null ? ssid.getText().toString() : "");
+        names.remove("");
+        return new ArrayList<>(names);
+    }
+
+    /** Adapter that always shows every item, not just ones matching the typed text. */
+    private final class AllItemsAdapter extends ArrayAdapter<String> {
+        private final List<String> items;
+
+        AllItemsAdapter(List<String> items) {
+            super(MainActivity.this, android.R.layout.simple_dropdown_item_1line, new ArrayList<>(items));
+            this.items = items;
+        }
+
+        @Override
+        public Filter getFilter() {
+            return new Filter() {
+                @Override
+                protected FilterResults performFiltering(CharSequence c) {
+                    FilterResults r = new FilterResults();
+                    r.values = items;
+                    r.count = items.size();
+                    return r;
+                }
+
+                @Override
+                protected void publishResults(CharSequence c, FilterResults r) {
+                    notifyDataSetChanged();
+                }
+            };
         }
     }
 
