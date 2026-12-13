@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Adaptive icon foreground: 108dp canvas, artwork kept inside the central 66dp safe zone (21..87). -->
+<!-- Adaptive icon foreground: 108dp canvas. Glyph: Material Design Icons "wifi-check" (Apache-2.0), scaled 2.5x into the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <!-- Wi-Fi arcs -->
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round"
-        android:pathData="M30.2,46.2A28,28 0 0,1 69.8,46.2" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="7" android:strokeLineCap="round"
-        android:pathData="M37.3,53.3A18,18 0 0,1 62.7,53.3" />
-    <path android:fillColor="#FFFFFF"
-        android:pathData="M45,66a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" />
-    <!-- "signed in" badge -->
-    <path android:fillColor="#3DDC84"
-        android:pathData="M59,70a13,13 0 1,0 26,0a13,13 0 1,0 -26,0z" />
-    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round"
-        android:strokeLineJoin="round" android:pathData="M66,70.5L70.5,75L78.5,66.5" />
+    <group android:scaleX="2.5" android:scaleY="2.5" android:translateX="24" android:translateY="22.75">
+        <path android:fillColor="#FFFFFF" android:pathData="M12 12c-2.03 0-3.9.67-5.4 1.8l-1.8-2.4C6.81 9.89 9.3 9 12 9s5.19.89 7.2 2.4l-1.28 1.7c-.37.07-.74.17-1.08.31C15.44 12.5 13.78 12 12 12M21 9l1.8-2.4C19.79 4.34 16.05 3 12 3S4.21 4.34 1.2 6.6L3 9c2.5-1.88 5.62-3 9-3s6.5 1.12 9 3M12 15c-1.35 0-2.6.45-3.6 1.2L12 21l1.04-1.39c-.04-.2-.04-.4-.04-.61c0-1.34.44-2.57 1.19-3.57c-.69-.27-1.42-.43-2.19-.43z" />
+        <path android:fillColor="#3DDC84" android:pathData="M17.75 19.43l-1.59-1.59L15 19l2.75 3l4.75-4.75l-1.16-1.41z" />
+    </group>
 </vector>
