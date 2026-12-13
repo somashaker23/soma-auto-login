@@ -48,7 +48,7 @@ public class MainActivity extends Activity {
         col.setPadding(pad, pad, pad, pad);
 
         TextView title = new TextView(this);
-        title.setText("Office Wi-Fi Login");
+        title.setText("Auto Login");
         title.setTextSize(24);
         col.addView(title);
 
