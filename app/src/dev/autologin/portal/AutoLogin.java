@@ -35,6 +35,16 @@ final class AutoLogin {
 
     /** Ask Android to wake NetReceiver whenever a Wi-Fi network appears or changes. Survives app exit. */
     static void register(Context ctx) {
+        registerCallback(ctx);
+        scheduleKeepAlive(ctx);
+    }
+
+    /**
+     * (Re)attach the Wi-Fi network callback. It is lost when the phone reboots without the boot
+     * broadcast reaching us (vivo and other OEMs block it unless "Autostart" is allowed) or when
+     * the system force-stops the app, so every wake-up of the app calls this again.
+     */
+    static void registerCallback(Context ctx) {
         ConnectivityManager cm = ctx.getSystemService(ConnectivityManager.class);
         PendingIntent pi = netPendingIntent(ctx);
         try {
@@ -46,16 +56,24 @@ final class AutoLogin {
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .build();
         cm.registerNetworkCallback(req, pi);
+        Log.i(TAG, "registered network callback");
+    }
 
+    /**
+     * Schedule the periodic check. It has no network constraint on purpose: a job that "needs a
+     * network" only runs on a validated one, and a Wi-Fi stuck behind the portal never validates.
+     */
+    private static void scheduleKeepAlive(Context ctx) {
         JobScheduler js = ctx.getSystemService(JobScheduler.class);
-        if (js.getPendingJob(JOB_ID) == null) {
+        JobInfo pending = js.getPendingJob(JOB_ID);
+        // Re-schedule jobs from older versions that still carry a network constraint.
+        if (pending == null || pending.getRequiredNetwork() != null) {
             js.schedule(new JobInfo.Builder(JOB_ID, new ComponentName(ctx, KeepAliveJob.class))
                     .setPeriodic(KEEPALIVE_MS)
-                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                     .setPersisted(true)
                     .build());
+            Log.i(TAG, "scheduled keep-alive job");
         }
-        Log.i(TAG, "registered network callback and keep-alive job");
     }
 
     private static PendingIntent netPendingIntent(Context ctx) {
@@ -153,10 +171,21 @@ final class AutoLogin {
 
     /** Periodic check: if the firewall dropped the session, sign in again. */
     static void keepAlive(Context ctx) {
+        registerCallback(ctx);
         Prefs p = new Prefs(ctx);
         if (!p.enabled() || p.username().isEmpty()) return;
         Network n = findOfficeNetwork(ctx);
         if (n == null) return;
+
+        // Trust Android's own probe first: if it sees the portal, we are not signed in,
+        // whatever /live says (it answers "live_off" in that state).
+        NetworkCapabilities caps = ctx.getSystemService(ConnectivityManager.class).getNetworkCapabilities(n);
+        if (caps != null && (caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_CAPTIVE_PORTAL)
+                || !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED))) {
+            Log.i(TAG, "keep-alive: network not validated, signing in");
+            login(ctx, n);
+            return;
+        }
         PortalClient.Result live = new PortalClient(n, p.portal()).live(p.username());
         Log.i(TAG, "live -> " + live.status);
         if (!live.ok) login(ctx, n);
